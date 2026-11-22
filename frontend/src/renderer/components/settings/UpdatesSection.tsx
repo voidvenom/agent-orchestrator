@@ -1,3 +1,4 @@
+import { manualLinuxUpdates } from "../../../shared/manual-linux-updates";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { AlertTriangle, Loader2 } from "@/components/app-icons";
@@ -45,6 +46,7 @@ export function UpdatesSection({ titleHidden }: { titleHidden?: boolean } = {}) 
 	const queryClient = useQueryClient();
 	const query = useQuery({
 		queryKey: updateSettingsQueryKey,
+		enabled: !manualLinuxUpdates,
 		queryFn: () => aoBridge.updateSettings.get(),
 		refetchInterval: 3_000,
 	});
@@ -128,6 +130,7 @@ export function UpdatesSection({ titleHidden }: { titleHidden?: boolean } = {}) 
 	}, [query.data]);
 
 	useEffect(() => {
+		if (manualLinuxUpdates) return;
 		const requestId = autoProgressRef.current;
 		if (!requestId || status.requestId !== requestId) return;
 		if (handledStatusRef.current === status.state) return;
@@ -247,6 +250,7 @@ export function UpdatesSection({ titleHidden }: { titleHidden?: boolean } = {}) 
 
 	const activeQuery = useQuery({
 		queryKey: ["feature-active"],
+		enabled: !manualLinuxUpdates,
 		queryFn: () => aoBridge.featureBuilds.getActive(),
 	});
 	const activeBuild = activeQuery.data ?? null;
@@ -264,7 +268,7 @@ export function UpdatesSection({ titleHidden }: { titleHidden?: boolean } = {}) 
 					channelSwitch={channelSwitch}
 				/>
 
-				{featurePr != null && (
+				{!manualLinuxUpdates && featurePr != null && (
 					<SettingsRow
 						label={activeBuild
 							? t("settings.updates.onFeatureBuild", { pr: featurePr })
@@ -278,56 +282,58 @@ export function UpdatesSection({ titleHidden }: { titleHidden?: boolean } = {}) 
 				)}
 			</SettingsSection>
 
-			<SettingsSection title={t("settings.updates.preferencesSection")} grouped groupClassName="settings-even-rows">
-				<SettingsRow
-					label={t("settings.updates.automatic")}
-					description={t("settings.updates.automaticHelp")}
-				>
-					<Switch
-						aria-label={t("settings.updates.automatic")}
-						checked={form.enabled}
-						onCheckedChange={setEnabled}
-						disabled={savingField === "automatic"}
-					/>
-				</SettingsRow>
+			{!manualLinuxUpdates && (
+				<SettingsSection title={t("settings.updates.preferencesSection")} grouped groupClassName="settings-even-rows">
+					<SettingsRow
+						label={t("settings.updates.automatic")}
+						description={t("settings.updates.automaticHelp")}
+					>
+						<Switch
+							aria-label={t("settings.updates.automatic")}
+							checked={form.enabled}
+							onCheckedChange={setEnabled}
+							disabled={savingField === "automatic"}
+						/>
+					</SettingsRow>
 
-				<SettingsRow
-					label={t("settings.updates.channel")}
-					description={
-						primaryValue === "nightly" ? (
-							// A standing property of the chosen channel, not an alert:
-							// --color-warning is one step from --destructive, and a
-							// permanent note in it read as a permanent failure. Red is
-							// kept for states that are actually broken and actionable.
-							// It stands in for the generic help so the row keeps one line.
-							<span className="nightly-warning">{t("settings.updates.nightlyWarning")}</span>
-						) : (
-							t("settings.updates.channelHelp")
-						)
-					}
-				>
-					<SettingsOptionMenu
-						aria-label={t("settings.updates.channel")}
-						value={primaryValue}
-						options={developerMode ? channelOptions : channelOptions.filter((option) => option.value !== "feature")}
-						onChange={handlePrimaryChannel}
-						disabled={savingField === "channel"}
-					/>
-				</SettingsRow>
+					<SettingsRow
+						label={t("settings.updates.channel")}
+						description={
+							primaryValue === "nightly" ? (
+								// A standing property of the chosen channel, not an alert:
+								// --color-warning is one step from --destructive, and a
+								// permanent note in it read as a permanent failure. Red is
+								// kept for states that are actually broken and actionable.
+								// It stands in for the generic help so the row keeps one line.
+								<span className="nightly-warning">{t("settings.updates.nightlyWarning")}</span>
+							) : (
+								t("settings.updates.channelHelp")
+							)
+						}
+					>
+						<SettingsOptionMenu
+							aria-label={t("settings.updates.channel")}
+							value={primaryValue}
+							options={developerMode ? channelOptions : channelOptions.filter((option) => option.value !== "feature")}
+							onChange={handlePrimaryChannel}
+							disabled={savingField === "channel"}
+						/>
+					</SettingsRow>
 
-				{primaryValue === "feature" && (
-					<FeatureBuildsSelect
-						currentPr={form.feature?.pr ?? null}
-						onPin={(pr, title) => setPendingPin({ pr, title })}
-					/>
-				)}
+					{primaryValue === "feature" && (
+						<FeatureBuildsSelect
+							currentPr={form.feature?.pr ?? null}
+							onPin={(pr, title) => setPendingPin({ pr, title })}
+						/>
+					)}
 
-				{save.isError && (
-					<p role="alert" className="settings-content-row text-xs text-error">
-						{save.error instanceof Error ? save.error.message : t("settings.updates.saveFailed")}
-					</p>
-				)}
-			</SettingsSection>
+					{save.isError && (
+						<p role="alert" className="settings-content-row text-xs text-error">
+							{save.error instanceof Error ? save.error.message : t("settings.updates.saveFailed")}
+						</p>
+					)}
+				</SettingsSection>
+			)}
 			<ConfirmDialog
 				open={pendingPin !== null}
 				title={t("settings.updates.switchFeatureTitle")}

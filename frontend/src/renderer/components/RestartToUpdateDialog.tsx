@@ -1,3 +1,4 @@
+import { manualLinuxUpdates } from "../../shared/manual-linux-updates";
 import { useEffect, useRef, useState } from "react";
 import { AlertTriangle } from "@/components/app-icons";
 import { useTranslation } from "react-i18next";
@@ -181,7 +182,7 @@ function RestartToUpdateDialogBody() {
 					    line names the build alone rather than contradict the error. */}
 					{buildLabel && (
 						<DialogDescription>
-							{failureDetail === null ? t("update.restart.installsOnQuit", { build: buildLabel }) : buildLabel}
+							{!manualLinuxUpdates && failureDetail === null ? t("update.restart.installsOnQuit", { build: buildLabel }) : buildLabel}
 						</DialogDescription>
 					)}
 				</div>
