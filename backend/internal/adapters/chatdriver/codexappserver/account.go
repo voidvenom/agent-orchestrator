@@ -304,7 +304,12 @@ func (c *accountClient) Read(ctx context.Context, refreshToken bool) (ports.Code
 	case codexproto.AccountTypeApiKey:
 		method = domain.CodexAuthMethodAPIKey
 	}
-	out := ports.CodexAccountObservation{Authentication: domain.AgentAuthenticationAuthorized, Method: method, Email: safeCodexAccountEmail(response.Account.Email)}
+	out := ports.CodexAccountObservation{
+		Authentication: domain.AgentAuthenticationAuthorized,
+		Method:         method,
+		Email:          safeCodexAccountEmail(response.Account.Email),
+		Plan:           safeCodexAccountEmail((*string)(response.Account.PlanType)),
+	}
 	if method == domain.CodexAuthMethodChatGPT {
 		if response.WorkspaceRouting != nil {
 			out.WorkspaceID = safeCodexText(response.WorkspaceRouting.ChatgptAccountID)

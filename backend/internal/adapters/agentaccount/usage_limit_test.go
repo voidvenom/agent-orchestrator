@@ -125,6 +125,23 @@ func (*limitsAccountClient) ReadUsage(context.Context) (ports.CodexUsageObservat
 
 func (*limitsAccountClient) Close() error { return nil }
 
+func TestCodexReadsWorkspaceNameAndOnlyReportedPlans(t *testing.T) {
+	unknown, business, name := "unknown", "business", "Workspace A"
+	client := &limitsAccountClient{
+		account:  ports.CodexAccountObservation{Authentication: domain.AgentAuthenticationAuthorized, Method: domain.CodexAuthMethodChatGPT, WorkspaceName: name, Plan: &unknown},
+		capacity: ports.CodexCapacityObservation{Plan: &business},
+	}
+	cli := &Codex{Accounts: &limitsAccountFactory{client: client}, DeviceHome: t.TempDir()}
+	identity, err := cli.Identity(t.Context(), "")
+	if err != nil || !identity.SignedIn || identity.Plan != "" || identity.OrgName != name {
+		t.Fatalf("identity = %+v, err = %v", identity, err)
+	}
+	limits, err := cli.Limits(t.Context(), "")
+	if err != nil || limits.ReportedPlan != business {
+		t.Fatalf("limits plan = %q, err = %v", limits.ReportedPlan, err)
+	}
+}
+
 func TestCodexLimitsPreservesPrivateSafeReset(t *testing.T) {
 	reset := time.Date(2100, 1, 1, 0, 0, 0, 0, time.UTC)
 	factory := &limitsAccountFactory{client: &limitsAccountClient{capacity: ports.CodexCapacityObservation{

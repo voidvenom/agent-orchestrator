@@ -13,16 +13,17 @@ import (
 )
 
 type AgentAccount struct {
-	ID        string
-	Provider  string
-	Home      string
-	Email     string
-	Plan      string
-	CreatedAt time.Time
-	Kind      string
-	Name      string
-	KeyHint   string
-	Color     sql.NullString
+	ID          string
+	Provider    string
+	Home        string
+	Email       string
+	Plan        string
+	CreatedAt   time.Time
+	Kind        string
+	Name        string
+	KeyHint     string
+	Color       sql.NullString
+	WorkspaceID string
 }
 
 type AgentAccountDefault struct {

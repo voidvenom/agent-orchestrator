@@ -76,8 +76,10 @@ type AgentAccount struct {
 	KeyHint  string
 	// Color is the palette id the app tints the account with. Every account of
 	// a provider gets its own; empty only until the service assigns one.
-	Color     string
-	CreatedAt time.Time
+	Color string
+	// WorkspaceID pins a saved Codex login to the workspace it was added with.
+	WorkspaceID string
+	CreatedAt   time.Time
 }
 
 // AgentAccountLabel is the name and color the user gave an account.
@@ -207,6 +209,8 @@ type AgentAccountLimits struct {
 	Incomplete bool `json:"-"`
 	// ReachedScopes are the meter scopes the provider reports as exhausted.
 	ReachedScopes []string `json:"-"`
+	// ReportedPlan is a fallback when identity did not report the subscription.
+	ReportedPlan string `json:"-"`
 	// ExtraUsage is Claude's paid usage beyond the plan, in the plan's currency.
 	ExtraUsage *AgentAccountExtraUsage `json:"extraUsage,omitempty"`
 	// ResetCredits counts Codex usage-limit resets the account can spend.

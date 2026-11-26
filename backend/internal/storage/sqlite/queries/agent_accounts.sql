@@ -4,8 +4,8 @@
 SELECT * FROM agent_accounts ORDER BY provider, created_at, id;
 
 -- name: CreateAgentAccount :exec
-INSERT INTO agent_accounts (id, provider, home, email, plan, kind, name, key_hint, color, created_at)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+INSERT INTO agent_accounts (id, provider, home, email, plan, kind, name, key_hint, color, created_at, workspace_id)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
 
 -- name: UpdateAgentAccountIdentity :execrows
 UPDATE agent_accounts SET name = ?, color = ? WHERE id = ?;

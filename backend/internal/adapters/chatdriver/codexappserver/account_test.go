@@ -63,6 +63,9 @@ func TestAccountFactoryUsesManagedHomeAndFileCredentialStore(t *testing.T) {
 	if account.WorkspaceID != "ws-1" || account.WorkspaceName != "Acme" {
 		t.Fatalf("workspace = %q %q, want ws-1 Acme", account.WorkspaceID, account.WorkspaceName)
 	}
+	if account.Plan == nil || *account.Plan != "pro" {
+		t.Fatalf("plan = %v, want pro", account.Plan)
+	}
 }
 
 func TestAccountReadMapsExplicitSignedOutAndNotApplicable(t *testing.T) {

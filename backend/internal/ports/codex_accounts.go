@@ -31,6 +31,7 @@ type CodexAccountObservation struct {
 	Email          *string
 	WorkspaceID    string
 	WorkspaceName  string
+	Plan           *string
 }
 
 // CodexCapacityObservation is normalized provider data before cache freshness
