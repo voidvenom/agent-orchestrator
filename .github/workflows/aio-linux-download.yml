@@ -4,6 +4,7 @@ on:
   push:
     branches: [aio-linux-download]
     paths: [.github/workflows/aio-linux-download.yml]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -39,14 +40,26 @@ jobs:
         env:
           CXX: clang++-15
         run: bash scripts/make-fork-appimage.sh 0.15.9
+      - name: Scan the exact packaged AppImage
+        shell: bash
+        working-directory: frontend/out/voidvenom-linux-0.15.9/release
+        run: |
+          set -euo pipefail
+          image="$PWD/Orchestrator-Custom-0.15.9.AppImage"
+          audit_dir=$(mktemp -d "$RUNNER_TEMP/aio-audit.XXXXXX")
+          trap 'rm -rf -- "$audit_dir"' EXIT
+          (cd "$audit_dir" && "$image" --appimage-extract >/dev/null)
+          python3 "$GITHUB_WORKSPACE/frontend/scripts/audit-fork-appimage.py" "$audit_dir/squashfs-root" | tee privacy-scan.json
       - name: Generate download checksum
         working-directory: frontend/out/voidvenom-linux-0.15.9/release
-        run: sha256sum Orchestrator-Custom-0.15.9.AppImage > SHA256SUMS
+        run: sha256sum Orchestrator-Custom-0.15.9.AppImage latest-linux.yml > SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
           name: Orchestrator-Custom-0.15.9-linux-x64
           path: |
             frontend/out/voidvenom-linux-0.15.9/release/Orchestrator-Custom-0.15.9.AppImage
+            frontend/out/voidvenom-linux-0.15.9/release/latest-linux.yml
+            frontend/out/voidvenom-linux-0.15.9/release/privacy-scan.json
             frontend/out/voidvenom-linux-0.15.9/release/SHA256SUMS
           if-no-files-found: error
           compression-level: 0
