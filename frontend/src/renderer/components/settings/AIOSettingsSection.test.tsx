@@ -109,3 +109,14 @@ it("pauses accounts if the dashboard stops after its status was read", async () 
 	await userEvent.click(await screen.findByRole("button", { name: "Switch to Work" }));
 	await screen.findByText("AGY account management is paused");
 });
+
+it("does not fire onSwitched for a prior completed switch on mount or manual refresh", async () => {
+	const onSwitched = vi.fn();
+	accounts = { ...accounts, job: { action: "switch", state: "complete" } };
+	show(<AIOAccountPanel nativeAuthBusy={false} onSwitched={onSwitched} />);
+	const refreshButton = await screen.findByRole("button", { name: "Refresh AIO status" });
+	expect(onSwitched).not.toHaveBeenCalled();
+	await userEvent.click(refreshButton);
+	await waitFor(() => expect(mocks.get.mock.calls.filter(([path]) => path.endsWith("/profiles"))).toHaveLength(2));
+	expect(onSwitched).not.toHaveBeenCalled();
+});

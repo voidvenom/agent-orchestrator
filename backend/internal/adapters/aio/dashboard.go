@@ -23,6 +23,7 @@ var dashboardClient = &http.Client{
 	CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 }
 
+// Sentinel errors returned when inspecting or managing the local AIO dashboard process.
 var (
 	ErrDashboardStopped  = errors.New("start the AIO dashboard before managing AGY accounts")
 	ErrDashboardExternal = errors.New("stop this dashboard from the terminal that started it")
@@ -44,7 +45,7 @@ func dashboardRunning(ctx context.Context) bool {
 }
 
 func checkDashboard(ctx context.Context, address string) bool {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "http://"+address+"/api/health", nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "http://"+address+"/api/health", http.NoBody)
 	if err != nil {
 		return false
 	}
@@ -52,7 +53,7 @@ func checkDashboard(ctx context.Context, address string) bool {
 	if err != nil {
 		return false
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	var health struct {
 		OK      bool   `json:"ok"`
 		Version string `json:"version"`
@@ -70,6 +71,7 @@ func (a *Adapter) DashboardStatus(ctx context.Context) (running, owned bool) {
 	return running, a.dashboard != nil
 }
 
+// SetDashboard starts the local AIO dashboard or stops an Orchestrator-owned dashboard child.
 func (a *Adapter) SetDashboard(ctx context.Context, running bool) error {
 	if !Supported() || a.closed.Load() {
 		return ErrUnavailable
@@ -193,6 +195,10 @@ func cleanupDashboard(child *dashboardChild) {
 	if !interruptDashboard(ctx, child) {
 		// Failed launch or daemon shutdown: never leave our child behind.
 		_ = child.process.Kill()
+		select {
+		case <-child.done:
+		case <-time.After(time.Second):
+		}
 	}
 }
 
@@ -209,11 +215,11 @@ func (a *Adapter) CloseDashboard() {
 // Pass the desktop and AIO configuration, not the daemon's provider keys,
 // agent/session environment or Python injection variables.
 func dashboardEnv(environ []string) []string {
-	env := make([]string, 0, 20)
+	env := make([]string, 0, 22)
 	for _, entry := range environ {
 		key, _, _ := strings.Cut(entry, "=")
 		switch key {
-		case "HOME", "PATH", "LANG", "LC_ALL", "TZ", "USER", "LOGNAME", "DISPLAY", "WAYLAND_DISPLAY", "DBUS_SESSION_BUS_ADDRESS", "XDG_RUNTIME_DIR", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME", "XDG_DATA_DIRS", "AIO_HOME", "AIO_SECRET_TOOL", "AIO_ANTIGRAVITY_BIN", "AIO_ANTIGRAVITY_LS", "AIO_ANTIGRAVITY_DATA":
+		case "HOME", "PATH", "LANG", "LC_ALL", "TZ", "USER", "LOGNAME", "DISPLAY", "WAYLAND_DISPLAY", "DBUS_SESSION_BUS_ADDRESS", "XDG_RUNTIME_DIR", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME", "XDG_DATA_DIRS", "XDG_CURRENT_DESKTOP", "BROWSER", "AIO_HOME", "AIO_SECRET_TOOL", "AIO_ANTIGRAVITY_BIN", "AIO_ANTIGRAVITY_LS", "AIO_ANTIGRAVITY_DATA":
 			env = append(env, entry)
 		}
 	}

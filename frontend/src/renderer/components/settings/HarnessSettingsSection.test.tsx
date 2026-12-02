@@ -551,7 +551,8 @@ describe("HarnessSettingsSection", () => {
 		await userEvent.click(within(page).getByRole("tab", { name: "Models" }));
 		const list = await within(page).findByRole("list", { name: "Available models" });
 		expect(within(list).getByText("GPT-5.3 Codex")).toBeInTheDocument();
-		expect(within(list).queryByText("gpt-5.3-codex")).toBeNull();
+		expect(within(list).getByText("gpt-5.3-codex", { selector: "code" })).toBeVisible();
+		expect(within(list).getAllByText("gpt-5.3-mini")).toHaveLength(1);
 		expect(within(list).getByText("Default")).toBeInTheDocument();
 		expect(within(list).getByText("Effort: low · medium · high")).toBeInTheDocument();
 		// A model without effort levels shows nothing in their place.
@@ -649,7 +650,11 @@ describe("HarnessSettingsSection", () => {
 		const page = await findAgentRow("claude-code");
 		await userEvent.click(within(page).getByRole("tab", { name: "Models" }));
 		const list = await within(page).findByRole("list", { name: "Available models" });
-		const labels = () => within(list).getAllByRole("listitem").map((row) => row.textContent);
+		const labels = () => within(list).getAllByRole("listitem").map((row) => {
+			const clone = row.cloneNode(true) as HTMLElement;
+			clone.querySelector("code")?.remove();
+			return clone.textContent;
+		});
 		expect(labels()).toEqual([
 			"Fable 5.1", "Opus 5.5Default", "Sonnet 5.5", "Haiku 5.5", "Fable 5", "Opus 4.8",
 			"Opus 4.5", "Opus 4.4", "Opus 4.3", "Opus 4.2",
@@ -715,11 +720,11 @@ describe("HarnessSettingsSection", () => {
 	it("shows every model in pickers until one is switched off", async () => {
 		const patch = mockModelSwitches([]);
 		const page = await openModels();
-		for (const label of ["GPT A", "GPT B", "GPT C"]) expect(within(page).getByRole("switch", { name: `Show ${label} in model pickers` })).toBeChecked();
+		for (const [id, label] of [["gpt-a", "GPT A"], ["gpt-b", "GPT B"], ["gpt-c", "GPT C"]] as const) expect(within(page).getByRole("switch", { name: `Show ${label} (${id}) in model pickers` })).toBeChecked();
 		expect(within(page).getByText("3 of 3 shown in model pickers")).toBeInTheDocument();
-		await userEvent.click(within(page).getByRole("switch", { name: "Show GPT B in model pickers" }));
+		await userEvent.click(within(page).getByRole("switch", { name: "Show GPT B (gpt-b) in model pickers" }));
 		await waitFor(() => expect(patch).toHaveBeenCalledWith("/api/v1/settings/harness-defaults/{agent}", { params: { path: { agent: "codex" } }, body: { disabledModels: ["gpt-b"] } }));
-		expect(within(page).getByRole("switch", { name: "Show GPT B in model pickers" })).not.toBeChecked();
+		expect(within(page).getByRole("switch", { name: "Show GPT B (gpt-b) in model pickers" })).not.toBeChecked();
 		expect(await within(page).findByText("2 of 3 shown in model pickers")).toBeInTheDocument();
 	});
 
@@ -728,7 +733,7 @@ describe("HarnessSettingsSection", () => {
 			mockModelSwitches(disabled);
 			const page = await openModels();
 			expect(await within(page).findByText("3 of 3 shown in model pickers")).toBeInTheDocument();
-			for (const label of ["GPT A", "GPT B", "GPT C"]) expect(within(page).getByRole("switch", { name: `Show ${label} in model pickers` })).toBeChecked();
+			for (const [id, label] of [["gpt-a", "GPT A"], ["gpt-b", "GPT B"], ["gpt-c", "GPT C"]] as const) expect(within(page).getByRole("switch", { name: `Show ${label} (${id}) in model pickers` })).toBeChecked();
 			cleanup();
 		}
 	});
@@ -738,7 +743,7 @@ describe("HarnessSettingsSection", () => {
 		const page = await openModels();
 		expect(await within(page).findByText("1 of 3 shown in model pickers")).toBeInTheDocument();
 		// The last model left on cannot be switched off.
-		expect(within(page).getByRole("switch", { name: "Show GPT B in model pickers" })).toBeDisabled();
+		expect(within(page).getByRole("switch", { name: "Show GPT B (gpt-b) in model pickers" })).toBeDisabled();
 		await userEvent.click(within(page).getByRole("button", { name: "Enable all" }));
 		await waitFor(() => expect(patch).toHaveBeenLastCalledWith("/api/v1/settings/harness-defaults/{agent}", { params: { path: { agent: "codex" } }, body: { disabledModels: [] } }));
 		expect(await within(page).findByText("3 of 3 shown in model pickers")).toBeInTheDocument();
@@ -746,8 +751,8 @@ describe("HarnessSettingsSection", () => {
 		await userEvent.click(within(page).getByRole("button", { name: "Disable all" }));
 		await waitFor(() => expect(patch).toHaveBeenLastCalledWith("/api/v1/settings/harness-defaults/{agent}", { params: { path: { agent: "codex" } }, body: { disabledModels: ["gpt-b", "gpt-c"] } }));
 		expect(await within(page).findByText("1 of 3 shown in model pickers")).toBeInTheDocument();
-		expect(within(page).getByRole("switch", { name: "Show GPT A in model pickers" })).toBeChecked();
-		expect(within(page).getByRole("switch", { name: "Show GPT A in model pickers" })).toBeDisabled();
+		expect(within(page).getByRole("switch", { name: "Show GPT A (gpt-a) in model pickers" })).toBeChecked();
+		expect(within(page).getByRole("switch", { name: "Show GPT A (gpt-a) in model pickers" })).toBeDisabled();
 		expect(within(page).getByRole("button", { name: "Disable all" })).toBeDisabled();
 	});
 
@@ -762,7 +767,7 @@ describe("HarnessSettingsSection", () => {
 		await userEvent.click(within(page).getByRole("button", { name: "Disable all" }));
 		await waitFor(() => expect(patch).toHaveBeenLastCalledWith("/api/v1/settings/harness-defaults/{agent}", { params: { path: { agent: "codex" } }, body: { disabledModels: ["gpt-a", "claude-x"] } }));
 		expect(await within(page).findByText("1 of 3 shown in model pickers")).toBeInTheDocument();
-		expect(within(page).getByRole("switch", { name: "Show GPT B in model pickers" })).toBeChecked();
+		expect(within(page).getByRole("switch", { name: "Show GPT B (gpt-b) in model pickers" })).toBeChecked();
 	});
 
 	it("filters catalog by provider and resets pagination on provider change", async () => {

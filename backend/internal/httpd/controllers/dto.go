@@ -4940,6 +4940,7 @@ type AgentAccountsResponse struct {
 	Accounts []AgentAccountResponse `json:"accounts"`
 }
 
+// AIOStatusResponse reports whether the local Linux all-in-one CLI and dashboard are available.
 type AIOStatusResponse struct {
 	Supported        bool `json:"supported"`
 	Installed        bool `json:"installed"`
@@ -4947,10 +4948,12 @@ type AIOStatusResponse struct {
 	DashboardOwned   bool `json:"dashboardOwned"`
 }
 
+// AIODashboardRequest sets the desired running state of Orchestrator's local AIO dashboard child.
 type AIODashboardRequest struct {
 	Running *bool `json:"running" required:"true"`
 }
 
+// AIOProfileResponse describes a single saved Antigravity account profile reported by AIO.
 type AIOProfileResponse struct {
 	Name       string `json:"name"`
 	Label      string `json:"label"`
@@ -4960,12 +4963,14 @@ type AIOProfileResponse struct {
 	NeedsLogin bool   `json:"needsLogin"`
 }
 
+// AIOJobResponse describes the active or most recently completed AIO background action.
 type AIOJobResponse struct {
 	Action string `json:"action" enum:"login,capture,switch"`
 	State  string `json:"state" enum:"running,complete,failed"`
 	Reason string `json:"reason,omitempty" enum:"agy_running,oauth_setup,timeout,command_failed"`
 }
 
+// AIOProfilesResponse returns saved AIO profiles, keyring availability, and any active job status.
 type AIOProfilesResponse struct {
 	Profiles         []AIOProfileResponse `json:"profiles"`
 	KeyringAvailable bool                 `json:"keyringAvailable"`
@@ -4973,6 +4978,7 @@ type AIOProfilesResponse struct {
 	Unavailable      bool                 `json:"unavailable"`
 }
 
+// AIOActionRequest triggers an asynchronous AIO login, capture, or profile switch action.
 type AIOActionRequest struct {
 	Action string `json:"action" enum:"login,capture,switch"`
 	Name   string `json:"name,omitempty"`

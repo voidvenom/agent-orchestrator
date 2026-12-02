@@ -10,8 +10,10 @@ import (
 	"github.com/aoagents/agent-orchestrator/backend/internal/httpd/envelope"
 )
 
+// AIOController exposes desktop-only endpoints for local all-in-one AGY profile and dashboard control.
 type AIOController struct{ Adapter *aio.Adapter }
 
+// Register mounts the AIO status, dashboard, and profile action endpoints.
 func (c *AIOController) Register(r chi.Router) {
 	r.Get("/agents/agy/aio", c.status)
 	r.Put("/agents/agy/aio/dashboard", c.setDashboard)

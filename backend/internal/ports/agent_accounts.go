@@ -38,7 +38,7 @@ var (
 	ErrAgentAccountNoLimits          = errors.New("a per-token account has no usage limits")
 	ErrAgentAccountMethodInvalid     = errors.New("the sign-in method cannot add an account of this provider")
 	ErrAgentAccountWorkspaceInvalid  = errors.New("invalid ChatGPT workspace ID or sign-in method")
-	ErrAgentAccountWorkspaceMismatch = errors.New("Codex did not confirm the requested ChatGPT workspace")
+	ErrAgentAccountWorkspaceMismatch = errors.New("codex did not confirm the requested ChatGPT workspace")
 	ErrAgentAccountSignInUnavailable = errors.New("the in-app sign-in is unavailable")
 )
 

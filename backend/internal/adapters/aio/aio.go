@@ -19,6 +19,7 @@ import (
 	"github.com/aoagents/agent-orchestrator/backend/internal/process"
 )
 
+// Sentinel errors returned by the AIO adapter when validating or dispatching actions.
 var (
 	ErrUnavailable = errors.New("all-in-one is not available")
 	ErrBusy        = errors.New("an all-in-one action is already running")
@@ -35,12 +36,14 @@ type Adapter struct {
 	dashboard *dashboardChild
 }
 
+// Job describes the latest asynchronous AIO account action tracked by the adapter.
 type Job struct {
 	Action string
 	State  string
 	Reason string
 }
 
+// Profile represents a saved Antigravity account profile reported by the AIO CLI.
 type Profile struct {
 	Name       string `json:"name"`
 	Label      string `json:"label"`
@@ -49,6 +52,7 @@ type Profile struct {
 	NeedsLogin bool   `json:"needs_login"`
 }
 
+// Snapshot holds the decoded account status returned by `aio status --json`.
 type Snapshot struct {
 	Version  string    `json:"version"`
 	Profiles []Profile `json:"accounts"`
@@ -60,6 +64,7 @@ type Snapshot struct {
 	} `json:"storage"`
 }
 
+// Supported reports whether the current OS supports AIO integration.
 func Supported() bool { return runtime.GOOS == "linux" }
 
 func executable() string {
@@ -77,14 +82,17 @@ func executable() string {
 	return ""
 }
 
+// Installed reports whether the aio CLI executable can be resolved on this host.
 func Installed() bool { return executable() != "" }
 
+// Job returns a copy of the current or most recently completed AIO background job.
 func (a *Adapter) Job() Job {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	return a.job
 }
 
+// Snapshot queries `aio status --json` and returns the parsed profile state.
 func (a *Adapter) Snapshot(ctx context.Context) (Snapshot, error) {
 	var out Snapshot
 	bin := executable()
@@ -93,7 +101,7 @@ func (a *Adapter) Snapshot(ctx context.Context) (Snapshot, error) {
 	}
 	ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
 	defer cancel()
-	b, err := run(ctx, bin, 2<<20, "status", "--json")
+	b, err := run(ctx, bin, 2<<20, false, "status", "--json")
 	if err != nil || json.Unmarshal(b, &out) != nil || out.Version == "" || out.Profiles == nil {
 		return Snapshot{}, errors.New("aio status did not return a valid account list")
 	}
@@ -121,6 +129,7 @@ func actionArgs(action, name string) ([]string, time.Duration, error) {
 	}
 }
 
+// Start validates and launches an asynchronous AIO account action (login, capture, or switch).
 func (a *Adapter) Start(ctx context.Context, action, name string) error {
 	args, budget, err := actionArgs(action, name)
 	if err != nil {
@@ -153,12 +162,13 @@ func (a *Adapter) Start(ctx context.Context, action, name string) error {
 	a.mu.Lock()
 	a.job = Job{Action: action, State: "running"}
 	a.mu.Unlock()
+	bgCtx := context.WithoutCancel(ctx)
 	go func() {
-		ctx, cancel := context.WithTimeout(context.Background(), budget)
+		runCtx, cancel := context.WithTimeout(bgCtx, budget)
 		defer cancel()
-		b, err := run(ctx, bin, 64<<10, args...)
+		b, err := run(runCtx, bin, 64<<10, true, args...)
 		job := Job{Action: action, State: "complete"}
-		if reason := failureReason(action, b, err, ctx.Err()); reason != "" {
+		if reason := failureReason(action, b, err, runCtx.Err()); reason != "" {
 			job.State, job.Reason = "failed", reason
 		}
 		a.mu.Lock()
@@ -197,7 +207,7 @@ func agyRunning() bool {
 		if !entry.IsDir() || entry.Name()[0] < '0' || entry.Name()[0] > '9' {
 			continue
 		}
-		exe, err := os.Readlink(filepath.Join("/proc", entry.Name(), "exe"))
+		exe, err := os.Readlink("/proc/" + entry.Name() + "/exe")
 		if err == nil {
 			switch filepath.Base(strings.TrimSuffix(exe, " (deleted)")) {
 			case "agy", "agy_acp_server", "agy_acp_server.par":
@@ -210,28 +220,46 @@ func agyRunning() bool {
 
 // Command output stays in the daemon and is never logged or returned. Cap it
 // without closing the pipe mid-command (which could interrupt a keyring swap).
-func run(ctx context.Context, bin string, limit int, args ...string) ([]byte, error) {
+func run(ctx context.Context, bin string, limit int, captureStderr bool, args ...string) ([]byte, error) {
 	cmd := process.CommandContext(ctx, bin, args...)
 	cmd.WaitDelay = time.Second
-	cmd.Env = append(os.Environ(), "NO_COLOR=1", "COLUMNS=240", "PYTHONUNBUFFERED=1")
+	cmd.Env = append(dashboardEnv(os.Environ()), "NO_COLOR=1", "COLUMNS=240", "PYTHONUNBUFFERED=1")
 	out := &boundedOutput{limit: limit}
 	cmd.Stdout = out
+	if captureStderr {
+		cmd.Stderr = out
+	}
 	err := cmd.Run()
-	if out.truncated && err == nil {
+	if out.exceeded() && err == nil {
 		err = errors.New("all-in-one command output exceeded limit")
 	}
-	return out.buf.Bytes(), err
+	return out.bytes(), err
 }
 
 type boundedOutput struct {
+	mu        sync.Mutex
 	buf       bytes.Buffer
 	limit     int
 	truncated bool
 }
 
 func (b *boundedOutput) Write(p []byte) (int, error) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
 	n := min(b.limit-b.buf.Len(), len(p))
 	b.truncated = b.truncated || n < len(p)
 	_, _ = b.buf.Write(p[:n])
 	return len(p), nil
+}
+
+func (b *boundedOutput) exceeded() bool {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.truncated
+}
+
+func (b *boundedOutput) bytes() []byte {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return bytes.Clone(b.buf.Bytes())
 }

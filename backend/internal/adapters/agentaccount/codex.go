@@ -158,7 +158,7 @@ func codexWorkspaceID(home string) string {
 	if err != nil {
 		return ""
 	}
-	defer f.Close()
+	defer func() { _ = f.Close() }()
 	var auth struct {
 		Tokens struct {
 			AccountID string `json:"account_id"`

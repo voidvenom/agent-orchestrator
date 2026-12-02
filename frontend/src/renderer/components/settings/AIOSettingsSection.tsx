@@ -90,11 +90,21 @@ function AIOProfileList({ nativeAuthBusy, onSwitched }: { nativeAuthBusy: boolea
 	const [captureName, setCaptureName] = useState("");
 	const data = profiles.data;
 	const job = data?.job;
-	const observedSwitch = useRef<typeof job>(undefined);
+	const switchPendingRef = useRef(false);
 	useEffect(() => {
-		if (job?.action === "switch" && job.state === "complete" && job !== observedSwitch.current) onSwitched?.();
-		observedSwitch.current = job;
-	}, [job, onSwitched]);
+		if (job?.action === "switch" && job.state === "running") {
+			switchPendingRef.current = true;
+			return;
+		}
+		if (switchPendingRef.current && !action.isPending && !action.isError && job?.action === "switch" && job.state === "complete") {
+			switchPendingRef.current = false;
+			onSwitched?.();
+			return;
+		}
+		if (action.isError || job?.state === "failed" || (job && job.action !== "switch")) {
+			switchPendingRef.current = false;
+		}
+	}, [action.isError, action.isPending, job, onSwitched, profiles.dataUpdatedAt]);
 	const busy = action.isPending || job?.state === "running";
 	const unavailable = profiles.isError || data?.unavailable;
 	const disabled = busy || nativeAuthBusy || !data?.keyringAvailable || unavailable;
@@ -112,7 +122,10 @@ function AIOProfileList({ nativeAuthBusy, onSwitched }: { nativeAuthBusy: boolea
 				{profile.primary && <span className="text-xs text-settings-muted">{t("settings.aio.primary")}</span>}
 				{profile.active && <HarnessStateText tone="ok">{t("settings.aio.active")}</HarnessStateText>}
 				{profile.needsLogin && <HarnessStateText tone="error">{t("settings.aio.needsLogin")}</HarnessStateText>}
-				{!profile.active && <Button type="button" size="sm" variant="secondary" disabled={disabled || profile.needsLogin} aria-label={t("settings.aio.switchTo", { name: profile.label || profile.name })} onClick={() => action.mutate({ action: "switch", name: profile.name })}>{t("settings.aio.switch")}</Button>}
+				{!profile.active && <Button type="button" size="sm" variant="secondary" disabled={disabled || profile.needsLogin} aria-label={t("settings.aio.switchTo", { name: profile.label || profile.name })} onClick={() => {
+					switchPendingRef.current = true;
+					action.mutate({ action: "switch", name: profile.name }, { onError: () => { switchPendingRef.current = false; } });
+				}}>{t("settings.aio.switch")}</Button>}
 			</HarnessDetailRow>)}
 			{!busy && data?.profiles.length === 0 && !unavailable && <HarnessDetailRow label={t("settings.aio.empty")} />}
 			<HarnessDetailRow label={t("settings.aio.nativeLogin")} description={t("settings.aio.captureHint")}>
