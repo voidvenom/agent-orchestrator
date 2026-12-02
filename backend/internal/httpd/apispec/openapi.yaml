@@ -1627,6 +1627,132 @@ paths:
       summary: Sum each account's model usage in AO sessions
       tags:
       - agents
+  /api/v1/agents/agy/aio:
+    get:
+      operationId: getAIOStatus
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AIOStatusResponse'
+          description: OK
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/APIError'
+          description: Forbidden
+      summary: Check the local all-in-one CLI and its default-port dashboard
+      tags:
+      - agents
+  /api/v1/agents/agy/aio/dashboard:
+    put:
+      operationId: setAIODashboard
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AIODashboardRequest'
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AIOStatusResponse'
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/APIError'
+          description: Bad Request
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/APIError'
+          description: Forbidden
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/APIError'
+          description: Conflict
+        "503":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/APIError'
+          description: Service Unavailable
+      summary: Start the local all-in-one dashboard or stop the dashboard started
+        by Orchestrator
+      tags:
+      - agents
+  /api/v1/agents/agy/aio/profiles:
+    get:
+      operationId: listAIOProfiles
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AIOProfilesResponse'
+          description: OK
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/APIError'
+          description: Forbidden
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/APIError'
+          description: Conflict
+      summary: List locally saved all-in-one profiles without credentials
+      tags:
+      - agents
+    post:
+      operationId: startAIOAccountAction
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AIOActionRequest'
+        required: true
+      responses:
+        "204":
+          description: No Content
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/APIError'
+          description: Bad Request
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/APIError'
+          description: Forbidden
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/APIError'
+          description: Conflict
+        "503":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/APIError'
+          description: Service Unavailable
+      summary: Start a local all-in-one account sign-in, capture, or switch
+      tags:
+      - agents
   /api/v1/agents/auth-plans:
     get:
       operationId: listAgentAuthPlans
@@ -17906,6 +18032,108 @@ paths:
       - usage
 components:
   schemas:
+    AIOActionRequest:
+      properties:
+        action:
+          enum:
+          - login
+          - capture
+          - switch
+          type: string
+        name:
+          type: string
+      required:
+      - action
+      type: object
+    AIODashboardRequest:
+      properties:
+        running:
+          type:
+          - "null"
+          - boolean
+      required:
+      - running
+      type: object
+    AIOJobResponse:
+      properties:
+        action:
+          enum:
+          - login
+          - capture
+          - switch
+          type: string
+        reason:
+          enum:
+          - agy_running
+          - oauth_setup
+          - timeout
+          - command_failed
+          type: string
+        state:
+          enum:
+          - running
+          - complete
+          - failed
+          type: string
+      required:
+      - action
+      - state
+      type: object
+    AIOProfileResponse:
+      properties:
+        active:
+          type: boolean
+        email:
+          type: string
+        label:
+          type: string
+        name:
+          type: string
+        needsLogin:
+          type: boolean
+        primary:
+          type: boolean
+      required:
+      - name
+      - label
+      - email
+      - active
+      - primary
+      - needsLogin
+      type: object
+    AIOProfilesResponse:
+      properties:
+        job:
+          $ref: '#/components/schemas/AIOJobResponse'
+        keyringAvailable:
+          type: boolean
+        profiles:
+          items:
+            $ref: '#/components/schemas/AIOProfileResponse'
+          type: array
+        unavailable:
+          type: boolean
+      required:
+      - profiles
+      - keyringAvailable
+      - unavailable
+      type: object
+    AIOStatusResponse:
+      properties:
+        dashboardOwned:
+          type: boolean
+        dashboardRunning:
+          type: boolean
+        installed:
+          type: boolean
+        supported:
+          type: boolean
+      required:
+      - supported
+      - installed
+      - dashboardRunning
+      - dashboardOwned
+      type: object
     APIError:
       properties:
         code:

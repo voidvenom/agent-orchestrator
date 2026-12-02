@@ -13,6 +13,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/aoagents/agent-orchestrator/backend/internal/adapters/aio"
 	"github.com/aoagents/agent-orchestrator/backend/internal/config"
 	"github.com/aoagents/agent-orchestrator/backend/internal/runfile"
 	"github.com/aoagents/agent-orchestrator/backend/internal/terminal"
@@ -29,6 +30,7 @@ type Server struct {
 	// listen6 serves the same router on [::1] at the loopback port; nil when
 	// that address could not be bound (see bindIPv6Loopback).
 	listen6 net.Listener
+	aio     *aio.Adapter
 
 	shutdownRequested chan struct{}
 	shutdownOnce      sync.Once
@@ -64,11 +66,15 @@ func NewWithDeps(cfg config.Config, log *slog.Logger, termMgr *terminal.Manager,
 		ln = fallback
 	}
 
+	if deps.AIO == nil {
+		deps.AIO = &aio.Adapter{}
+	}
 	srv := &Server{
 		cfg:               cfg,
 		log:               log,
 		listen:            ln,
 		listen6:           bindIPv6Loopback(cfg, ln, log),
+		aio:               deps.AIO,
 		shutdownRequested: make(chan struct{}),
 	}
 	srv.http = &http.Server{
@@ -143,6 +149,7 @@ func (s *Server) RunWithReady(ctx context.Context, onReady func()) error {
 }
 
 func (s *Server) run(ctx context.Context, onReady func()) error {
+	defer s.aio.CloseDashboard()
 	info := runfile.Info{
 		PID:                   os.Getpid(),
 		Port:                  s.boundPort(),

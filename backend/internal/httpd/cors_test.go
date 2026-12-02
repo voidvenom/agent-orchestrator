@@ -480,3 +480,37 @@ func TestSessionMoveRoutesAreRendererOnly(t *testing.T) {
 		}
 	}
 }
+
+func TestAIORoutesRejectPreviewsAndLAN(t *testing.T) {
+	router := newTestRouter(config.Config{AllowedOrigins: []string{"app://renderer"}}, discardLogger(), nil)
+	for _, test := range []struct {
+		name, host, origin string
+		lan, browser       bool
+		want               int
+	}{
+		{"desktop", "127.0.0.1", "app://renderer", false, false, http.StatusBadRequest},
+		{"preview", "127.0.0.1", "http://ao-preview.example.localhost:5181", false, false, http.StatusForbidden},
+		{"non-loopback host", "example.test", "", false, false, http.StatusForbidden},
+		{"browser without origin", "127.0.0.1", "", false, true, http.StatusForbidden},
+		{"LAN", "127.0.0.1", "app://renderer", true, false, http.StatusNotFound},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			req := httptest.NewRequest(http.MethodPut, "http://"+test.host+"/api/v1/agents/agy/aio/dashboard", strings.NewReader(`{}`))
+			if test.browser {
+				req.Header.Set("Sec-Fetch-Site", "same-origin")
+			}
+			if test.origin != "" {
+				req.Header.Set("Origin", test.origin)
+			}
+			var handler http.Handler = router
+			if test.lan {
+				handler = lanControlBlock(handler)
+			}
+			w := httptest.NewRecorder()
+			handler.ServeHTTP(w, req)
+			if w.Code != test.want {
+				t.Fatalf("got %d, want %d: %s", w.Code, test.want, w.Body)
+			}
+		})
+	}
+}

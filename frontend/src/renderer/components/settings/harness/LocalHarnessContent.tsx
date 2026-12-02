@@ -931,6 +931,7 @@ export function LocalHarnessContent({ focusAgentId, hostId, search, onDetailChan
 			onLogin={() => void startAuth(agentId)}
 			onLogout={() => setLogoutRequest(agentId)}
 			onVerify={() => void verifyInstall(agentId)}
+			onAIOAccountSwitch={() => { void checkAuth(agentId, { fresh: true }); }}
 			onCloseAuth={() => { if (rowAuthWorkflow) void closeAuth(rowAuthWorkflow); }}
 			onRetryAuth={() => {
 				if (!rowAuthWorkflow) return;
