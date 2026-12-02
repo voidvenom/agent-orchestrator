@@ -10,6 +10,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 
+	"github.com/aoagents/agent-orchestrator/backend/internal/adapters/aio"
 	"github.com/aoagents/agent-orchestrator/backend/internal/attachmentstore"
 	"github.com/aoagents/agent-orchestrator/backend/internal/cdc"
 	"github.com/aoagents/agent-orchestrator/backend/internal/clienttz"
@@ -34,6 +35,7 @@ type APIDeps struct {
 	Agents             controllers.AgentCatalog
 	CodexAccounts      controllers.CodexAccountService
 	AgentAccounts      controllers.AgentAccountService
+	AIO                *aio.Adapter
 	Projects           projectsvc.Manager
 	Sessions           controllers.SessionService
 	SessionMoves       controllers.SessionMover
@@ -169,6 +171,7 @@ type API struct {
 	agents        *controllers.AgentsController
 	codexAccounts *controllers.CodexAccountsController
 	agentAccounts *controllers.AgentAccountsController
+	aio           *controllers.AIOController
 	projects      *controllers.ProjectsController
 	sessions      *controllers.SessionsController
 	sessionForks  *controllers.SessionForksController
@@ -217,6 +220,9 @@ func NewAPI(cfg config.Config, deps APIDeps) *API {
 // newAPIWithLogger carries the daemon logger to controllers that emit service
 // errors, so their logs use the same configured handler as the rest of HTTP.
 func newAPIWithLogger(cfg config.Config, deps APIDeps, log *slog.Logger) *API {
+	if deps.AIO == nil {
+		deps.AIO = &aio.Adapter{}
+	}
 	return &API{
 		cfg:  cfg,
 		deps: deps,
@@ -226,6 +232,7 @@ func newAPIWithLogger(cfg config.Config, deps APIDeps, log *slog.Logger) *API {
 		},
 		codexAccounts: &controllers.CodexAccountsController{Svc: deps.CodexAccounts},
 		agentAccounts: newAgentAccountsController(deps),
+		aio:           &controllers.AIOController{Adapter: deps.AIO},
 		projects: &controllers.ProjectsController{
 			Mgr: deps.Projects,
 		},
@@ -427,6 +434,7 @@ func (a *API) Register(root chi.Router) {
 			a.agents.Register(r)
 			a.codexAccounts.Register(r)
 			a.agentAccounts.Register(r)
+			a.aio.Register(r)
 			a.projects.Register(r)
 			a.sessions.Register(r)
 			a.sessionForks.Register(r)

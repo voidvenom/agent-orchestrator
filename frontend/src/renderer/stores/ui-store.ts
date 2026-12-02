@@ -35,6 +35,7 @@ export type ChatSendKeyMode = "enter" | "mod-enter";
 export type GlobalSettingsSection =
 	| "general"
 	| "harness"
+	| "aio"
 	| "teams"
 	| "billing"
 	| "remoteHosts"

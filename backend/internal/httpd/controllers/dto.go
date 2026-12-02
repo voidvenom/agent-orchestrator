@@ -4861,6 +4861,44 @@ type AgentAccountsResponse struct {
 	Accounts []AgentAccountResponse `json:"accounts"`
 }
 
+type AIOStatusResponse struct {
+	Supported        bool `json:"supported"`
+	Installed        bool `json:"installed"`
+	DashboardRunning bool `json:"dashboardRunning"`
+	DashboardOwned   bool `json:"dashboardOwned"`
+}
+
+type AIODashboardRequest struct {
+	Running *bool `json:"running" required:"true"`
+}
+
+type AIOProfileResponse struct {
+	Name       string `json:"name"`
+	Label      string `json:"label"`
+	Email      string `json:"email"`
+	Active     bool   `json:"active"`
+	Primary    bool   `json:"primary"`
+	NeedsLogin bool   `json:"needsLogin"`
+}
+
+type AIOJobResponse struct {
+	Action string `json:"action" enum:"login,capture,switch"`
+	State  string `json:"state" enum:"running,complete,failed"`
+	Reason string `json:"reason,omitempty" enum:"agy_running,oauth_setup,timeout,command_failed"`
+}
+
+type AIOProfilesResponse struct {
+	Profiles         []AIOProfileResponse `json:"profiles"`
+	KeyringAvailable bool                 `json:"keyringAvailable"`
+	Job              *AIOJobResponse      `json:"job,omitempty"`
+	Unavailable      bool                 `json:"unavailable"`
+}
+
+type AIOActionRequest struct {
+	Action string `json:"action" enum:"login,capture,switch"`
+	Name   string `json:"name,omitempty"`
+}
+
 // StartAgentAccountLoginRequest asks to add an account of a provider. Without
 // a method, the CLI's own sign-in runs in a terminal; with one, it runs in the
 // background and the app follows it as a UI login (its authOperationId). A

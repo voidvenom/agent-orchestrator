@@ -3,6 +3,7 @@ import { Activity, Bot, CircleHelp, CreditCard, Keyboard, MousePointerClick, Ref
 import { lazy, type ReactNode } from "react";
 import type { TFunction } from "i18next";
 import type { GlobalSettingsSection, HarnessDiagnosticsRequest } from "../../stores/ui-store";
+import { AIOSettingsSection } from "./AIOSettingsSection";
 import { BillingSection } from "./BillingSection";
 import { BrowserChromeSection } from "./BrowserChromeSection";
 import { BrowserDownloadsSection } from "./BrowserDownloadsSection";
@@ -99,6 +100,13 @@ const globalSettingsCatalog: SettingsCatalogItem[] = [
 		icon: Bot,
 		label: (t) => t("settings.harness"),
 		render: (_t, titleHidden, { focusAgentId, hostId, harnessView, startLogin, showDiagnostics }) => <HarnessSettingsSection focusAgentId={focusAgentId} {...(hostId ? { hostId } : {})} {...(harnessView ? { initialView: harnessView } : {})} {...(startLogin ? { startLogin } : {})} {...(showDiagnostics ? { showDiagnostics } : {})} titleHidden={titleHidden} />,
+	},
+	{
+		id: "aio",
+		icon: Server,
+		label: (t) => t("settings.aio.title"),
+		pageOnly: true,
+		render: (_t, titleHidden) => <AIOSettingsSection titleHidden={titleHidden} />,
 	},
 	{
 		id: "teams",

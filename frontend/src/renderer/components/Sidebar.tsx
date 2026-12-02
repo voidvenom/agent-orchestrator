@@ -152,6 +152,7 @@ import { captureRendererException } from "../lib/telemetry";
 import { AwakeMenuItem, awakeNeedsAttention, useFooterStayAwake } from "./AwakeControl";
 import { FOOTER_RAIL_BUTTON_CLASS, SidebarUpdateRail, SidebarUpdateRow } from "./SidebarUpdate";
 import { SettingsSaveStatus, useSettingsPage } from "./SettingsDialog";
+import { aioStatusLabel, useAIOStatus } from "../hooks/useAIO";
 import { useUiStore } from "../stores/ui-store";
 import { newDesktopUiEnabled } from "../lib/new-desktop-ui";
 import { useSidebarOrderStore } from "../stores/sidebar-order-store";
@@ -3782,6 +3783,7 @@ function SidebarTopNavRow({
 /** Settings sections in place of the project tree while the settings page is open. */
 export function SettingsSidebarNav({ layer }: { layer: NonNullable<ReturnType<typeof useSettingsPage>> }) {
 	const { t } = useTranslation();
+	const aio = useAIOStatus(layer.navItems.some((item) => item.id === "aio"));
 	return (
 		<SidebarContent className="scrollbar-none gap-0 px-2" data-sidebar-settings-nav="">
 			<SidebarGroup className="p-0">
@@ -3789,7 +3791,7 @@ export function SettingsSidebarNav({ layer }: { layer: NonNullable<ReturnType<ty
 					<SidebarMenu aria-label={t("settings.navSectionsAria")} className="gap-0.5" role="navigation">
 						{layer.navItems.map(({ id, label, icon: Icon, active, disabled, onSelect }) => (
 							<SidebarMenuItem key={id}>
-								<SidebarTopNavRow active={active} disabled={disabled} icon={<Icon aria-hidden="true" />} label={label} onClick={onSelect} tooltip={label} />
+								<SidebarTopNavRow active={active} disabled={disabled} icon={<Icon aria-hidden="true" />} label={label} onClick={onSelect} tooltip={id === "aio" ? `${label} · ${t(aioStatusLabel(aio.data))}` : label} trailing={id === "aio" ? t(aioStatusLabel(aio.data)) : undefined} trailingLabel={id === "aio" ? t(aioStatusLabel(aio.data)) : undefined} />
 							</SidebarMenuItem>
 						))}
 					</SidebarMenu>
