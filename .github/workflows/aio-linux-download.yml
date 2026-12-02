@@ -1,0 +1,53 @@
+name: AIO Linux x64 test build
+
+on:
+  push:
+    branches: [aio-linux-download]
+    paths: [.github/workflows/aio-linux-download.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  appimage:
+    if: github.repository == 'voidvenom/agent-orchestrator'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            frontend/package-lock.json
+            packages/product-ui/package-lock.json
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci
+      - name: Install product UI dependencies
+        working-directory: packages/product-ui
+        run: npm ci
+      - name: Build unsigned fork AppImage
+        working-directory: frontend
+        env:
+          CXX: clang++-15
+        run: bash scripts/make-fork-appimage.sh 0.15.9
+      - name: Generate download checksum
+        working-directory: frontend/out/voidvenom-linux-0.15.9/release
+        run: sha256sum Orchestrator-Custom-0.15.9.AppImage > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Orchestrator-Custom-0.15.9-linux-x64
+          path: |
+            frontend/out/voidvenom-linux-0.15.9/release/Orchestrator-Custom-0.15.9.AppImage
+            frontend/out/voidvenom-linux-0.15.9/release/SHA256SUMS
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
